@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>D.A.X.O.N. CORE - VISION SYSTEM</title>
+    <style>
+        :root { --iron-red: #cc0000; --stark-gold: #ffcf40; --hud-blue: #00f2ff; }
+        body { background: #0a0a0a; color: var(--stark-gold); font-family: 'Courier New', monospace; margin: 0; overflow: hidden; }
+        #ui-container { border: 2px solid var(--iron-red); margin: 10px; padding: 10px; border-radius: 5px; box-shadow: 0 0 15px rgba(204, 0, 0, 0.4); }
+        .header { border-bottom: 1px solid var(--iron-red); padding-bottom: 5px; margin-bottom: 10px; }
+        canvas { width: 100%; border-radius: 5px; background: #000; display: block; filter: sepia(100%) saturate(300%) hue-rotate(-50deg); } /* Efecto visual Rojo Iron Man */
+        .btn-scan { background: var(--iron-red); color: #fff; border: 1px solid var(--stark-gold); padding: 15px; width: 100%; font-weight: bold; margin-top: 10px; cursor: pointer; box-shadow: 0 0 10px var(--iron-red); }
+        .status { font-size: 0.7em; color: var(--hud-blue); text-transform: uppercase; letter-spacing: 2px; }
+    </style>
+</head>
+<body>
+    <div id="ui-container">
+        <div class="header">
+            <div class="status">SYSTEM: <span id="protocol">INITIALIZING...</span></div>
+            <h3 style="margin: 5px 0;">D.A.X.O.N. SCANNER v1.0</h3>
+        </div>
+        
+        <video id="videoInput" style="display:none;" playsinline></video>
+        <canvas id="canvasOutput"></canvas>
+        
+        <button class="btn-scan" onclick="extractAsset()">EXTRACT ASSET (PNG)</button>
+    </div>
+
+    <script async src="https://docs.opencv.org/4.x/opencv.js" onload="initDaxon();"></script>
+
+    <script>
+        let video = document.getElementById('videoInput');
+        let protocol = document.getElementById('protocol');
+
+        function initDaxon() {
+            protocol.innerText = "ACTIVE | WAITING FOR CAMERA";
+            startStream();
+        }
+
+        function startStream() {
+            navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false })
+            .then(s => { 
+                video.srcObject = s; 
+                video.play(); 
+                runVision(); 
+            })
+            .catch(e => protocol.innerText = "ERROR: " + e);
+        }
+
+        function runVision() {
+            let src = new cv.Mat(video.videoHeight, video.videoWidth, cv.CV_8UC4);
+            let dst = new cv.Mat();
+            let cap = new cv.VideoCapture(video);
+
+            function process() {
+                try {
+                    cap.read(src);
+                    cv.cvtColor(src, dst, cv.COLOR_RGBA2GRAY);
+                    // Umbralización adaptativa para limpiar el dibujo del cuaderno
+                    cv.adaptiveThreshold(dst, dst, 255, cv.ADAPTIVE_THRESH_GAUSSIAN_C, cv.THRESH_BINARY, 11, 8);
+                    cv.imshow('canvasOutput', dst);
+                    requestAnimationFrame(process);
+                } catch (err) { setTimeout(process, 100); }
+            }
+            process();
+        }
+
+        function extractAsset() {
+            const canvas = document.getElementById('canvasOutput');
+            const link = document.createElement('a');
+            link.download = 'daxon_drawing.png';
+            link.href = canvas.toDataURL("image/png");
+            link.click();
+            protocol.innerText = "ASSET EXPORTED TO NUBIA STORAGE";
+        }
+    </script>
+</body>
+</html
